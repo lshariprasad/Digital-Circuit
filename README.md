@@ -1,4 +1,11 @@
-# Digital Circuit Practicals — SIMATS
+# Digital-Circuit SIMATS
+This Code for Digital Circuits Practiclas
+
+---
+
+> Historical README content is retained above. The following section is the current repository guide, added without removing existing material.
+
+## Current repository guide (2026-12-02)
 
 A collection of digital-circuit laboratory examples and reference documents. The repository currently includes VHDL source files, simulator project artefacts and course PDFs.
 
