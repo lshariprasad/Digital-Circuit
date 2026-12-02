@@ -1,0 +1,65 @@
+name: Documentation checks
+
+on:
+  push:
+    branches:
+      - main
+      - "auto/**"
+  pull_request:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
+      - name: Validate README and local Markdown links
+        run: |
+          python3 - <<'PY'
+          import re
+          import sys
+          from pathlib import Path
+          from urllib.parse import unquote, urlsplit
+
+          root = Path.cwd().resolve()
+          readme = root / "README.md"
+          if not readme.is_file() or readme.stat().st_size == 0:
+              print("README.md is missing or empty")
+              sys.exit(1)
+
+          content = readme.read_text(encoding="utf-8")
+          pattern = re.compile(r"!?(?:\[[^\]]*\])\(([^)\s]+)(?:\s+[^)]*)?\)")
+          errors = []
+          for match in pattern.finditer(content):
+              raw = match.group(1)
+              parsed = urlsplit(raw)
+              if parsed.scheme or raw.startswith("#"):
+                  continue
+              target = unquote(parsed.path)
+              if not target:
+                  continue
+              resolved = (root / target).resolve()
+              try:
+                  resolved.relative_to(root)
+              except ValueError:
+                  errors.append(f"link escapes repository: {raw}")
+                  continue
+              if not resolved.exists():
+                  errors.append(f"missing local link: {raw}")
+
+          if errors:
+              print("\n".join(errors))
+              sys.exit(1)
+          print("README exists and all local Markdown links resolve.")
+          PY
